@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+<meta name="robots" content="noindex, nofollow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Trump Factor · Anastasia Kim</title>
   <link rel="icon" type="image/png" href="favicon.png" />
@@ -56,6 +57,11 @@
     .map-embed figcaption { margin-top: 10px; font-size: 16px; color: var(--muted); line-height: 1.5; }
     .map-embed figcaption a { white-space: nowrap; }
 
+    /* GIF figures */
+    section > .gif { max-width: 900px; margin-top: 28px; }
+    .gif img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+    .gif figcaption { margin-top: 10px; font-size: 16px; color: var(--muted); line-height: 1.5; }
+
     .box { margin-top: 24px; border: 1px dashed #bbbbbb; padding: 48px; text-align: center; color: var(--muted); font-style: italic; max-width: 900px; }
 
     /* Meteorologists section: windy GIF background */
@@ -94,6 +100,7 @@
       .toc { display: none; }
       main, footer { margin-left: 0; }
       footer { min-height: 0; padding: 14px 20px; font-size: 14px; }
+      #how-to-read iframe { height: 1650px !important; }
       section { padding: 64px 24px; }
     }
   </style>
@@ -120,6 +127,7 @@
       <li><a href="#questions">Questions &amp; Hypothesis</a></li>
       <li><a href="#data">The Data</a></li>
       <li><a href="#nasa">From NASA</a></li>
+      <li><a href="#how-to-read">How to Read the Map</a></li>
       <li><a href="#map">The Anomaly Map</a></li>
       <li><a href="#who-shifted">Who Shifted?</a></li>
       <li><a href="#findings">Findings</a></li>
@@ -135,7 +143,11 @@
     <section id="motivation">
       <h2>Election Night (Motivation)</h2>
       <p class="placeholder">Coming soon: what inspired the project on November 3, 2026.</p>
-      <div class="box">[GIF: screen recording of the NYT election maps]</div>
+      <figure class="gif">
+        <img src="images/election-night.gif"
+             alt="Screen recording of the New York Times election-night maps, November 3, 2026" />
+        <figcaption>Election night, November 3, 2026: The New York Times live results maps.</figcaption>
+      </figure>
     </section>
 
     <section id="context">
@@ -177,6 +189,20 @@
           <span class="key" style="background:#2e6db4"></span>cooler.
           Data: MODIS on NASA's Terra satellite. Credit: NASA Earth Observatory.
           <a href="https://science.nasa.gov/earth/earth-observatory/global-maps/land-surface-temperature-anomaly/" target="_blank" rel="noopener">View on NASA ↗</a>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="how-to-read">
+      <h2>How to Read the Map</h2>
+      <p class="placeholder">Coming soon: how county size and shape can distort what a map shows, starting with the original 1812 “Gerry-mander”.</p>
+      <figure class="map-embed">
+        <iframe src="maps/how-it-works.html" title="Interactive explainer: how the map turns votes into pictures"
+                loading="lazy" style="height:820px"></iframe>
+        <figcaption>
+          Drag the sliders to see what each style responds to: <b>Shaded</b> colours the whole county by its vote, whatever its population;
+          <b>Bubbles</b> grow with the number of votes; <b>Night lights</b> spread where people live.
+          <a href="maps/how-it-works.html" target="_blank" rel="noopener">Open full screen ↗</a>
         </figcaption>
       </figure>
     </section>

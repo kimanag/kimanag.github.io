@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>How the map works · Shaded, Bubbles, Night lights</title>
+<style>
+:root{ --text:#111; --muted:#666; --faint:#8a8a8a; --rule:#ddd; --blue:#1f4a9e; --dem:#1f4a9e; --gop:#b2182b;
+       --font:"Times New Roman",Times,"Liberation Serif",serif; }
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--text);font:18px/1.55 var(--font)}
+main{max-width:1120px;margin:0 auto;padding:28px 22px 40px}
+body.embedded h1{display:none}
+body.embedded main{padding-top:14px}
+h1{font-size:30px;font-weight:normal;margin:0 0 4px}
+.lede{color:var(--muted);font-style:italic;margin:0 0 22px}
+
+/* controls */
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:18px 34px;padding:16px 18px;border:1px solid var(--rule);border-radius:4px;margin-bottom:22px}
+.ctl label{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.ctl label b{font-size:17px;letter-spacing:0;text-transform:none;color:var(--text);font-weight:normal}
+.ctl .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--faint);margin-top:2px}
+input[type=range]{width:100%;margin:8px 0 0;accent-color:var(--blue)}
+.mode{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.seg{display:flex;border:1px solid #c9c9c9;border-radius:4px;overflow:hidden}
+.seg button{border:0;border-left:1px solid #c9c9c9;background:#fff;color:#333;font:15px var(--font);padding:5px 14px;cursor:pointer;letter-spacing:0;text-transform:none}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--blue);color:#fff}
+.mode .hint{text-transform:none;letter-spacing:0;font-size:15px;font-style:italic;color:var(--faint)}
+
+/* panels */
+.panels{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.panel h2{font-size:21px;font-weight:normal;margin:0 0 8px}
+.cwrap{position:relative}
+.modeicon{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#e9edf5;font-size:16px;line-height:1;cursor:pointer}
+.modeicon.light{border-color:#ccc;background:#fff;color:#333}
+.panel canvas{display:block;width:100%;aspect-ratio:1/1;border:1px solid var(--rule);border-radius:4px}
+.panel .rule{margin:10px 0 0;font-size:16px;line-height:1.45}
+.panel .rule em{color:var(--muted)}
+.chip{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:#f3f3f3;color:#444;margin-top:8px}
+.chip.live{background:#e8eefa;color:var(--blue)}
+.D{color:var(--dem)} .R{color:var(--gop)}
+footer{margin-top:26px;font-size:14px;color:var(--faint);border-top:1px solid var(--rule);padding-top:12px}
+footer a{color:var(--blue)}
+@media(max-width:860px){ .panels{grid-template-columns:1fr} .controls{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<main>
+  <h1>How the map turns votes into pictures</h1>
+  <p class="lede">One county, drawn three ways. Drag the sliders to see what each style responds to.</p>
+
+  <section class="controls">
+    <div class="ctl">
+      <label>Population <b id="popOut"></b></label>
+      <input id="pop" type="range" min="0" max="1000" value="520" aria-label="Population">
+      <div class="ticks"><span>village</span><span>town</span><span>city</span><span>big metro</span></div>
+    </div>
+    <div class="ctl">
+      <label><span id="voteLabel">Vote</span> <b id="voteOut"></b></label>
+      <input id="vote" type="range" min="-40" max="40" step="0.5" value="18" aria-label="Vote">
+      <div class="ticks"><span class="R" id="tL">R+40</span><span>even</span><span class="D" id="tR">D+40</span></div>
+    </div>
+    <div class="mode">Show
+      <div class="seg" id="mode"><button data-v="res" class="on">Results</button><button data-v="shift">Shift vs 2024</button></div>
+      <span class="hint" id="modeHint">margin = Democratic % − Republican %</span>
+    </div>
+  </section>
+
+  <section class="panels">
+    <div class="panel">
+      <h2>Shaded</h2>
+      <canvas id="cShade" width="640" height="640"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Bubbles</h2>
+      <canvas id="cBub" width="640" height="640"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Night lights</h2>
+      <div class="cwrap"><canvas id="cNight" width="640" height="640"></canvas>
+        <button class="modeicon" id="nightMode" title="Switch to white background" aria-label="Switch to white background">☀</button></div>
+    </div>
+  </section>
+
+  <footer>Illustration only. Outline traced from the
+    <a href="https://www.nationalgeographic.com/culture/article/map-gerrymander-redistricting-history-newspaper" target="_blank" rel="noopener">“Gerry-mander” cartoon</a>
+    (first printed in the Boston Gazette, 1812; image: c. 1820 reprint, Norman B. Leventhal Map Center, Boston Public Library).</footer>
+</main>
+
+<script>
+try { if (window.self !== window.top) document.body.classList.add("embedded"); } catch (e) { document.body.classList.add("embedded"); }
+// ── State and springs (values ease toward their targets with a little overshoot) ──
+const $ = id => document.getElementById(id) || {set textContent(v){}, set innerHTML(v){}};
+const S = {mode:'res', night:'dark'};
+function spring(v){ return {x:v, v:0, t:v}; }
+const sp = {pop: spring(0), vote: spring(0)};
+function stepSpring(s, dt){ const k = 90, c = 13; const a = k*(s.t - s.x) - c*s.v; s.v += a*dt; s.x += s.v*dt; }
+
+const popFromSlider = u => Math.round(Math.pow(10, 2.7 + (u/1000)*4.0));      // ~500 … 5,000,000
+const fmt = n => n >= 1e6 ? (n/1e6).toFixed(n >= 1e7 ? 0 : 1) + ' million' : n >= 1e4 ? Math.round(n/1e3) + ',000' : n.toLocaleString();
+
+// ── Colours: same ramps as the map ──
+const NEUTRAL = '#f4f4f4';
+const RAMP_D = [NEUTRAL,'#9ec3ec','#3f7fd0','#1546a3'], RAMP_R = [NEUTRAL,'#f4a7a0','#de3b37','#a50f1c'];
+const hex = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+function ramp(stops, t){ const x = t*(stops.length-1), i = Math.min(stops.length-2, Math.floor(x)), f = x - i;
+  const a = hex(stops[i]), b = hex(stops[i+1]); return a.map((v,j) => Math.round(v + (b[j]-v)*f)); }
+function marginRGB(m){ const max = S.mode === 'shift' ? 20 : 60;
+  if (Math.abs(m) < (S.mode === 'shift' ? 0.5 : 1)) return hex(NEUTRAL);
+  const t = Math.min(1, Math.abs(m)/max); return m > 0 ? ramp(RAMP_D, t) : ramp(RAMP_R, t); }
+const LBLUE = [74,144,255], LRED = [242,84,72];
+const IBLUE = [31,74,158], IRED = [190,30,45];                              // white background: printed ink (map's light mode)                               // night-lights palette (map default)
+
+// ── The county: the real 1812 "Gerry-mander" district, traced from the 1812 cartoon (wings left out) ──
+const COUNTY = [[0.7814, 0.1151], [0.7603, 0.1087], [0.7539, 0.1003], [0.7412, 0.0968], [0.7328, 0.0989], [0.7159, 0.0904], [0.706, 0.0947], [0.6905, 0.0869], [0.6624, 0.0848], [0.6405, 0.0785], [0.5983, 0.0763], [0.5602, 0.07], [0.5405, 0.0785], [0.532, 0.0848], [0.5194, 0.0989], [0.5095, 0.1144], [0.4933, 0.1165], [0.4863, 0.1207], [0.4722, 0.1348], [0.4602, 0.1376], [0.4532, 0.1355], [0.437, 0.1249], [0.4201, 0.1087], [0.4186, 0.1031], [0.4003, 0.0756], [0.3919, 0.0714], [0.3771, 0.0707], [0.3362, 0.0785], [0.3024, 0.0947], [0.2792, 0.1292], [0.2644, 0.1587], [0.2595, 0.1764], [0.2524, 0.1862], [0.2447, 0.1883], [0.2207, 0.1749], [0.2109, 0.1721], [0.2073, 0.1735], [0.1792, 0.2151], [0.1693, 0.2559], [0.1623, 0.3708], [0.1644, 0.3764], [0.1728, 0.382], [0.1799, 0.3954], [0.1799, 0.4116], [0.2595, 0.425], [0.2658, 0.4299], [0.301, 0.4687], [0.3003, 0.4799], [0.3045, 0.4877], [0.3095, 0.5292], [0.3045, 0.537], [0.2905, 0.544], [0.2834, 0.5412], [0.2616, 0.544], [0.251, 0.5595], [0.2454, 0.5771], [0.2334, 0.5828], [0.2299, 0.5997], [0.2355, 0.6187], [0.27, 0.6419], [0.2764, 0.6539], [0.2771, 0.6645], [0.2721, 0.6701], [0.2707, 0.6757], [0.2588, 0.6821], [0.2524, 0.6814], [0.2355, 0.6849], [0.2264, 0.6976], [0.2235, 0.706], [0.2158, 0.7687], [0.2172, 0.7976], [0.2151, 0.8025], [0.2172, 0.806], [0.2172, 0.8173], [0.2144, 0.8229], [0.2073, 0.8286], [0.1799, 0.8441], [0.1679, 0.8765], [0.1693, 0.8863], [0.1742, 0.8955], [0.1855, 0.8983], [0.2024, 0.8941], [0.2144, 0.899], [0.2179, 0.9039], [0.2228, 0.9223], [0.2264, 0.9286], [0.2299, 0.93], [0.232, 0.9286], [0.2313, 0.9103], [0.2461, 0.8835], [0.2665, 0.8751], [0.2729, 0.8751], [0.2827, 0.8666], [0.2827, 0.8603], [0.2729, 0.8546], [0.2707, 0.8483], [0.2792, 0.8405], [0.2806, 0.8321], [0.2876, 0.8229], [0.294, 0.8215], [0.3067, 0.8243], [0.313, 0.8222], [0.32, 0.8243], [0.3391, 0.8187], [0.3482, 0.8201], [0.3567, 0.8152], [0.37, 0.818], [0.3834, 0.8159], [0.3954, 0.8201], [0.4017, 0.8286], [0.4215, 0.837], [0.4264, 0.8335], [0.425, 0.8166], [0.4271, 0.811], [0.456, 0.8004], [0.468, 0.8032], [0.4947, 0.818], [0.5187, 0.8145], [0.5405, 0.8187], [0.5574, 0.8145], [0.563, 0.8081], [0.5644, 0.8032], [0.5616, 0.8018], [0.5525, 0.8067], [0.5447, 0.8046], [0.5384, 0.799], [0.5398, 0.7934], [0.5595, 0.7849], [0.5637, 0.7863], [0.5701, 0.7955], [0.5736, 0.7934], [0.5743, 0.7779], [0.5799, 0.7757], [0.5821, 0.7722], [0.5806, 0.7617], [0.5757, 0.7539], [0.5574, 0.7511], [0.5532, 0.7455], [0.5567, 0.737], [0.5729, 0.7314], [0.5687, 0.7264], [0.5602, 0.7236], [0.5546, 0.7236], [0.5475, 0.7271], [0.5405, 0.7349], [0.4926, 0.7631], [0.468, 0.7687], [0.4616, 0.7673], [0.4595, 0.7638], [0.4581, 0.7433], [0.4637, 0.7363], [0.4729, 0.7321], [0.4884, 0.7363], [0.5074, 0.7363], [0.5137, 0.7342], [0.5208, 0.725], [0.5208, 0.7159], [0.5187, 0.7145], [0.5074, 0.7208], [0.5025, 0.7194], [0.4982, 0.7138], [0.4982, 0.706], [0.5039, 0.6983], [0.513, 0.694], [0.5173, 0.6842], [0.5222, 0.6828], [0.5328, 0.6863], [0.5349, 0.6849], [0.5342, 0.6814], [0.5271, 0.6736], [0.5158, 0.6743], [0.5116, 0.6729], [0.5095, 0.6694], [0.5109, 0.6616], [0.5173, 0.6581], [0.5264, 0.6609], [0.5299, 0.6652], [0.532, 0.6645], [0.532, 0.6553], [0.5257, 0.6497], [0.5173, 0.6483], [0.5102, 0.6504], [0.5053, 0.6483], [0.5039, 0.6419], [0.5067, 0.6349], [0.5116, 0.6328], [0.5194, 0.6335], [0.5229, 0.63], [0.5137, 0.6215], [0.5018, 0.6208], [0.482, 0.6321], [0.4743, 0.6412], [0.4715, 0.6483], [0.4715, 0.6595], [0.4651, 0.6708], [0.4588, 0.6771], [0.4546, 0.6891], [0.4454, 0.6891], [0.4377, 0.6771], [0.4602, 0.6264], [0.4651, 0.5983], [0.4658, 0.5771], [0.4616, 0.5574], [0.4546, 0.5461], [0.4341, 0.5412], [0.4003, 0.5391], [0.3855, 0.5328], [0.3813, 0.525], [0.3834, 0.5123], [0.4116, 0.4898], [0.4151, 0.4778], [0.3933, 0.4327], [0.3919, 0.4229], [0.387, 0.4158], [0.3877, 0.4074], [0.3722, 0.363], [0.3686, 0.344], [0.3588, 0.32], [0.3433, 0.2616], [0.3327, 0.2066], [0.3327, 0.1771], [0.3369, 0.17], [0.3433, 0.1679], [0.3609, 0.1735], [0.3708, 0.1869], [0.3785, 0.1926], [0.4172, 0.1876], [0.4285, 0.1904], [0.4391, 0.2088], [0.4405, 0.2165], [0.4475, 0.2221], [0.4588, 0.2228], [0.4813, 0.2137], [0.4919, 0.2038], [0.5046, 0.201], [0.5349, 0.1869], [0.5447, 0.1771], [0.5504, 0.1651], [0.5595, 0.1587], [0.5673, 0.1475], [0.5771, 0.1433], [0.5877, 0.1433], [0.5961, 0.1461], [0.6152, 0.1679], [0.6285, 0.1728], [0.6462, 0.1693], [0.6567, 0.1623], [0.6645, 0.1609], [0.6729, 0.1531], [0.6863, 0.1489], [0.6905, 0.1503], [0.7032, 0.1735], [0.7074, 0.1876], [0.7222, 0.2031], [0.737, 0.2123], [0.7504, 0.2397], [0.761, 0.2489], [0.7779, 0.2567], [0.7877, 0.2588], [0.7941, 0.2743], [0.8018, 0.2862], [0.8004, 0.2954], [0.8124, 0.3017], [0.8251, 0.3031], [0.8272, 0.3003], [0.8152, 0.2834], [0.8117, 0.2806], [0.8032, 0.2799], [0.8011, 0.2736], [0.8032, 0.27], [0.8194, 0.2637], [0.8293, 0.2412], [0.8349, 0.2355], [0.8377, 0.1968], [0.8307, 0.1926], [0.8187, 0.1799], [0.8053, 0.1573], [0.8067, 0.1447], [0.7969, 0.1404], [0.7927, 0.1327], [0.7842, 0.1249]];
+const CITY = [0.4165, 0.7398], CITY2 = [0.4165, 0.1447];          // Salem (the big city) and Haverhill (a smaller one)
+function countyPath(g, W){ g.beginPath(); COUNTY.forEach(([x,y],i) => i ? g.lineTo(x*W,y*W) : g.moveTo(x*W,y*W)); g.closePath(); }
+
+// villages: the district's other towns (Lynn, Marblehead, Danvers, Andover, …) plus small hamlets in between
+const TOWNS = (() => { const t = [[0.2757, 0.7927, 0.9], [0.494, 0.775, 0.9], [0.3813, 0.6236, 0.9], [0.2545, 0.3454, 0.9], [0.2299, 0.2221, 0.9], [0.3602, 0.4827, 0.9], [0.2862, 0.6307, 0.9], [0.2123, 0.8772, 0.9], [0.5997, 0.113, 0.9], [0.7194, 0.1517, 0.9]].slice(), c = document.createElement('canvas'), g = c.getContext('2d'); let seed = 11;
+  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  countyPath(g, 1000);
+  while (t.length < 30){ const x = rnd(), y = rnd();
+    if (g.isPointInPath(x*1000, y*1000) && Math.hypot(x - CITY[0], y - CITY[1]) > 0.06 && Math.hypot(x - CITY2[0], y - CITY2[1]) > 0.05)
+      t.push([x, y, 0.25 + 0.5*rnd()]); }
+  return t; })();
+
+// ── Panel 1: Shaded ──
+function drawShade(m){
+  const c = $('cShade'), g = c.getContext('2d'), W = c.width;
+  g.clearRect(0,0,W,W); g.fillStyle = '#fbfbfa'; g.fillRect(0,0,W,W);
+  countyPath(g, W); g.fillStyle = `rgb(${marginRGB(m)})`; g.fill();
+  g.lineWidth = 2; g.strokeStyle = '#b8b8b8'; g.stroke();
+}
+
+// ── Panel 2: Bubbles (same log formula as the map, scaled up for this view) ──
+function drawBub(pop, m){
+  const c = $('cBub'), g = c.getContext('2d'), W = c.width;
+  g.clearRect(0,0,W,W); g.fillStyle = '#fbfbfa'; g.fillRect(0,0,W,W);
+  countyPath(g, W); g.fillStyle = '#f4f4f2'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#cfcfcf'; g.stroke();
+  const votes = pop*0.45, r = Math.min(12, 1.4 + 1.35*Math.log1p(votes/2000)) * W/42;
+  g.beginPath(); g.arc(CITY[0]*W, CITY[1]*W, Math.max(2, r), 0, Math.PI*2);
+  g.fillStyle = `rgba(${marginRGB(m)},.92)`; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(85,85,85,.5)'; g.stroke();
+  return votes;
+}
+
+// ── Panel 3: Night lights: thousands of fine points that switch on as the population grows ──
+const TOWN_XY = [[0.2757, 0.7927], [0.494, 0.775], [0.3813, 0.6236], [0.2545, 0.3454], [0.2299, 0.2221], [0.3602, 0.4827], [0.2862, 0.6307], [0.2123, 0.8772], [0.5997, 0.113], [0.7194, 0.1517]];
+const ROADS = [[[0.4165, 0.7398], [0.2757, 0.7927], [0.2123, 0.8772]], [[0.4165, 0.7398], [0.494, 0.775]], [[0.4165, 0.7398], [0.3813, 0.6236], [0.3602, 0.4827], [0.2545, 0.3454], [0.2299, 0.2221], [0.4165, 0.1447], [0.5997, 0.113], [0.7194, 0.1517]], [[0.3813, 0.6236], [0.2862, 0.6307], [0.2757, 0.7927]]];
+const LIGHTS = (() => {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); countyPath(g, 1000);
+  const inside = (x, y) => g.isPointInPath(x*1000, y*1000);
+  let seed = 5; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  const gauss = () => Math.sqrt(-2*Math.log(rnd() + 1e-9))*Math.cos(2*Math.PI*rnd());
+  const x = [], y = [], kind = [], d = [];
+  const add = (px, py, k, dd) => { if (inside(px, py)){ x.push(px); y.push(py); kind.push(k); d.push(dd); } };
+  const cluster = ([cx, cy], n, R, k) => { for (let i = 0; i < n; i++){            // denser towards the centre
+      const r = R*Math.pow(rnd(), 0.75), a = rnd()*Math.PI*2; add(cx + r*Math.cos(a), cy + r*Math.sin(a), k, r/R); } };
+  const streets = ([cx, cy], n, R, k) => { for (let i = 0; i < n; i++){           // radial streets out of the city
+      const a = Math.floor(rnd()*9)*Math.PI*2/9 + 0.15, r = R*rnd();
+      add(cx + r*Math.cos(a) + gauss()*0.002, cy + r*Math.sin(a) + gauss()*0.002, k, r/R); } };
+  cluster(CITY, 2200, 0.11, 0); streets(CITY, 500, 0.19, 0);                        // Salem
+  cluster(CITY2, 700, 0.055, 1); streets(CITY2, 150, 0.09, 1);                      // Haverhill
+  TOWN_XY.forEach(t => cluster(t, 160, 0.03, 2));                                    // towns
+  TOWNS.slice(TOWN_XY.length).forEach(t => cluster(t, 28, 0.012, 3));               // hamlets
+  ROADS.forEach(r => { for (let i = 0; i + 1 < r.length; i++){                     // roads between towns
+    const [ax, ay] = r[i], [bx, by] = r[i+1], len = Math.hypot(bx - ax, by - ay), n = Math.round(len*900);
+    for (let j = 0; j < n; j++){ const t = rnd(); add(ax + (bx - ax)*t + gauss()*0.0025, ay + (by - ay)*t + gauss()*0.0025, 4, rnd()); } } });
+  return {x, y, kind, d, n: x.length};
+})();
+const KIND_BRIGHT = [1, 0.85, 0.7, 0.5, 0.42], KIND_SIZE = [1, 0.95, 0.85, 0.75, 0.7];
+const sprite = document.createElement('canvas'); sprite.width = sprite.height = 24;
+function makeSprite(col, light){
+  const g = sprite.getContext('2d'); g.clearRect(0,0,24,24);
+  const r = g.createRadialGradient(12,12,0,12,12,12), c = col.map(Math.round).join(',');
+  if (light){ r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.35, `rgba(${c},.75)`); r.addColorStop(1, `rgba(${c},0)`); }
+  else { r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.18, `rgba(${c},1)`); r.addColorStop(.5, `rgba(${c},.35)`); r.addColorStop(1, `rgba(${c},0)`); }
+  g.fillStyle = r; g.fillRect(0,0,24,24);
+}
+const layer = document.createElement('canvas'); layer.width = layer.height = 640;
+function drawNight(pop, m, t){
+  const c = $('cNight'), g = c.getContext('2d'), W = c.width, lightBg = S.night === 'light';
+  const gr = Math.max(0, Math.min(1, (Math.log10(pop) - 2.7)/4));                 // 0 village … 1 big metro
+  const reach = [0.12 + 0.88*gr, 0.08 + 0.92*Math.max(0, (gr - 0.08)/0.92),
+                 Math.max(0, (gr - 0.22)/0.78), Math.max(0, (gr - 0.42)/0.58), Math.max(0, (gr - 0.55)/0.45)];
+  let col, mult;
+  const B = lightBg ? IBLUE : LBLUE, Rr = lightBg ? IRED : LRED;
+  if (S.mode === 'shift'){ const mag = Math.min(1, Math.abs(m)/20);
+    col = m >= 0 ? B : Rr; mult = Math.abs(m) < 0.5 ? 0.12 : 0.15 + 0.85*mag; }                 // stronger shift → brighter
+  else { const dem = (100 + m)/200, tb = 1/(1 + Math.exp(-(dem - 0.5)*13));
+    col = [0,1,2].map(j => Rr[j] + (B[j] - Rr[j])*tb); mult = 1; }                              // close county → purple
+  makeSprite(col, lightBg);
+  const lg = layer.getContext('2d'); lg.clearRect(0,0,640,640);
+  lg.globalCompositeOperation = lightBg ? 'source-over' : 'lighter';
+  const L = LIGHTS, base = (0.55 + 0.45*gr)*mult, scale = W/640;
+  for (let i = 0; i < L.n; i++){
+    const k = L.kind[i]; if (L.d[i] > reach[k]) continue;
+    const tw = 0.85 + 0.15*Math.sin(t*1.7 + i*12.9898);                              // faint shimmer
+    const a = Math.min(1, KIND_BRIGHT[k]*(1 - 0.55*L.d[i])*base*tw*(lightBg ? 0.7 : 0.85));
+    if (a < 0.02) continue;
+    const sz = (5 + 3*(1 - L.d[i]))*KIND_SIZE[k]*scale;
+    lg.globalAlpha = a; lg.drawImage(sprite, L.x[i]*640 - sz/2, L.y[i]*640 - sz/2, sz, sz);
+  }
+  lg.globalAlpha = 1; lg.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = lightBg ? '#ffffff' : '#020203'; g.fillRect(0,0,W,W);
+  if (lightBg){ g.filter = 'blur(5px)'; g.globalAlpha = 0.3; g.drawImage(layer, 0, 0, W, W); g.filter = 'none'; g.globalAlpha = 1; g.drawImage(layer, 0, 0, W, W); }
+  else {
+    g.drawImage(layer, 0, 0, W, W);
+    g.globalCompositeOperation = 'lighter';
+    g.filter = 'blur(4px)'; g.globalAlpha = 0.45; g.drawImage(layer, 0, 0, W, W);
+    g.filter = 'blur(16px)'; g.globalAlpha = 0.22; g.drawImage(layer, 0, 0, W, W);
+    g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+  countyPath(g, W); g.lineWidth = 2; g.strokeStyle = lightBg ? 'rgba(120,120,120,.55)' : 'rgba(185,188,198,.45)'; g.stroke();
+  return mult;
+}
+
+// ── Labels ──
+function lean(m){ return Math.abs(m) < 0.25 ? 'even' : (m > 0 ? 'D+' : 'R+') + Math.abs(m).toFixed(m % 1 ? 1 : 0); }
+function labels(pop, m, votes, mult){
+  $('popOut').textContent = fmt(pop) + ' people';
+  const shift = S.mode === 'shift';
+  $('voteOut').innerHTML = `<span class="${m > 0 ? 'D' : m < 0 ? 'R' : ''}">${lean(m)}${shift ? ' shift' : ''}</span>`;
+  $('shadeChip').textContent = `population: no effect · colour: ${lean(m)}`;
+  $('bubChip').textContent = `≈ ${fmt(Math.round(votes))} votes → radius ${(Math.min(12, 1.4 + 1.35*Math.log1p(votes/2000))).toFixed(1)} px on the map`;
+  $('nightChip').textContent = shift ? `brightness ${Math.round(mult*100)}% (bigger shift = brighter)` : `light spreads with population · colour from ${lean(m)}`;
+}
+
+// ── Wiring ──
+function setTargets(){ sp.pop.t = parseFloat($('pop').value); sp.vote.t = parseFloat($('vote').value); }
+['pop','vote'].forEach(id => $(id).addEventListener('input', setTargets));
+$('mode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  $('mode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); S.mode = b.dataset.v;
+  const shift = S.mode === 'shift';
+  $('voteLabel').textContent = shift ? 'Shift' : 'Vote';
+  $('tL').textContent = shift ? 'R+20 shift' : 'R+40'; $('tR').textContent = shift ? 'D+20 shift' : 'D+40';
+  $('vote').min = shift ? -20 : -40; $('vote').max = shift ? 20 : 40;
+  $('modeHint').textContent = shift ? 'shift = 2026 margin − 2024 margin' : 'margin = Democratic % − Republican %';
+  $('nightRule').innerHTML = shift ? '<b>Shift</b>: the bigger the shift, the brighter the glow; small shifts stay dim.'
+                                   : '<b>Vote</b>: a close county glows purple; a lopsided one glows pure blue or red.';
+  setTargets();
+});
+$('nightMode').addEventListener('click', () => {
+  S.night = S.night === 'dark' ? 'light' : 'dark';
+  const b = $('nightMode'), light = S.night === 'light';
+  b.textContent = light ? '☾' : '☀'; b.classList.toggle('light', light);
+  b.title = b.ariaLabel = light ? 'Switch to dark background' : 'Switch to white background';
+});
+sp.pop.x = sp.pop.t = parseFloat($('pop').value); sp.vote.x = sp.vote.t = parseFloat($('vote').value);
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.033, (now - last)/1000); last = now;
+  stepSpring(sp.pop, dt); stepSpring(sp.vote, dt);
+  const pop = popFromSlider(Math.max(0, Math.min(1000, sp.pop.x))), m = sp.vote.x;
+  drawShade(m); const votes = drawBub(pop, m); const mult = drawNight(pop, m, now/1000);
+  labels(popFromSlider(parseFloat($('pop').value)), parseFloat($('vote').value), parseFloat($('pop').value) >= 0 ? popFromSlider(parseFloat($('pop').value))*0.45 : votes, mult);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

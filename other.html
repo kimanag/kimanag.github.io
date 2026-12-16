@@ -16,8 +16,8 @@
     .place { margin: 0 0 80px; }
     .place__name { margin: 0 0 14px; font-size: 1.15rem; }
     .place__photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    .place__photo { aspect-ratio: 4 / 3; border-radius: 4px; overflow: hidden; background: #f0f0ee;
-                    border: 1px solid #e4e4e0; display: flex; align-items: center; justify-content: center;
+    .place__photo { aspect-ratio: 4 / 3; overflow: hidden; background: #f0f0ee;
+                    display: flex; align-items: center; justify-content: center;
                     color: #a5a5a0; font-size: 0.85rem; position: relative; }
     .place__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
     @media (max-width: 700px) { .place__photos { grid-template-columns: repeat(2, 1fr); gap: 8px; } }
@@ -45,25 +45,30 @@
         <div class="place">
           <p class="place__name">Newquay, Cornwall</p>
           <div class="place__photos">
-            <div class="place__photo">photo<img src="images/city1-image1.jpg" alt="City, country, photo 1" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city1-image2.jpg" alt="City, country, photo 2" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city1-image3.jpg" alt="City, country, photo 3" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city1-image4.jpg" alt="City, country, photo 4" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city1-image1.jpg" alt="Newquay, Cornwall, photo 1" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city1-image2.jpg" alt="Newquay, Cornwall, photo 2" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city1-image3.jpg" alt="Newquay, Cornwall, photo 3" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city1-image4.jpg" alt="Newquay, Cornwall, photo 4" onerror="this.remove()" /></div>
           </div>
-        <p class="place__name">Dover, Kent</p>
+        </div>
+        <div class="place">
+          <p class="place__name">Dover, Kent</p>
           <div class="place__photos">
-            <div class="place__photo">photo<img src="images/city2-image1.jpg" alt="City, country, photo 1" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city2-image2.jpg" alt="City, country, photo 2" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city2-image3.jpg" alt="City, country, photo 3" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city2-image4.jpg" alt="City, country, photo 4" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city2-image1.jpg" alt="Dover, Kent, photo 1" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city2-image2.jpg" alt="Dover, Kent, photo 2" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city2-image3.jpg" alt="Dover, Kent, photo 3" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city2-image4.jpg" alt="Dover, Kent, photo 4" onerror="this.remove()" /></div>
           </div>
+        </div>
+        <div class="place">
           <p class="place__name">Deal, Kent</p>
           <div class="place__photos">
-            <div class="place__photo">photo<img src="images/city3-image1.jpg" alt="City, country, photo 1" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city3-image2.jpg" alt="City, country, photo 2" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city3-image3.jpg" alt="City, country, photo 3" onerror="this.remove()" /></div>
-            <div class="place__photo">photo<img src="images/city3-image4.jpg" alt="City, country, photo 4" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city3-image1.jpg" alt="Deal, Kent, photo 1" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city3-image2.jpg" alt="Deal, Kent, photo 2" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city3-image3.jpg" alt="Deal, Kent, photo 3" onerror="this.remove()" /></div>
+            <div class="place__photo">photo<img src="images/city3-image4.jpg" alt="Deal, Kent, photo 4" onerror="this.remove()" /></div>
           </div>
+        </div>
       </div>
     </div>
   </main>

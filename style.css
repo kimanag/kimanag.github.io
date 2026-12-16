@@ -144,26 +144,18 @@ img { display: block; max-width: 100%; }
   gap: 24px;
 }
 
-/* Post-it drawing */
-.postit {
-  background: #f7e96b;
-  padding: 14px 14px 28px 14px;
-  box-shadow:
-    3px 4px 12px rgba(0,0,0,0.35),
-    1px 1px 3px rgba(0,0,0,0.15);
-  width: fit-content;
-  transform: rotate(-1.5deg);
-  transition: transform 0.2s ease;
+/* Photo — shown as is: no colour changes, no post-it */
+.photo {
+  width: 260px;            /* change this number to make the photo bigger or smaller */
+  max-width: 100%;
 }
 
-.postit:hover {
-  transform: rotate(0deg) scale(1.02);
-}
-
-.postit__img {
+.photo__img {
   display: block;
-  width: 200px;
-  mix-blend-mode: multiply;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
 }
 
 /* Bio */
